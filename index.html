@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🌱 Smart Agriculture Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== BASE ===== */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Sora", "Segoe UI", Arial, sans-serif;
+    background: #eaf5ec;
+    color: #1f2e1f;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== PAGE WRAP ===== */
+  .page-wrap {
+    min-height: 100vh;
+    background: radial-gradient(circle at 20% 20%, rgba(76,201,122,0.25), transparent 45%),
+                radial-gradient(circle at 80% 0%, rgba(118,199,240,0.25), transparent 40%),
+                linear-gradient(145deg, #fcfff7 0%, #eaf7ef 60%, #f0fbff 100%);
+    padding-bottom: 100px;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 30px;
+    padding: 60px 10%;
+    background: linear-gradient(130deg, #1f8a3e 0%, #5cd07c 60%, #61d8c9 100%);
+    color: white;
+    border-bottom-left-radius: 45px;
+    border-bottom-right-radius: 45px;
+    box-shadow: 0 25px 45px rgba(31,138,62,0.35);
+  }
+  .hero-content { flex: 1 1 420px; }
+  .hero-content h1 { font-size: 3rem; margin: 10px 0 15px; line-height: 1.2; }
+  .hero-subtitle { color: rgba(255,255,255,0.85); font-size: 1.1rem; max-width: 520px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: 0.35em; font-size: 0.75rem; color: rgba(255,255,255,0.82); }
+  .hero-stats { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 25px; }
+  .stat-card {
+    flex: 1 1 140px; min-width: 140px;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 18px; padding: 16px 18px;
+  }
+  .stat-value { font-size: 1.1rem; font-weight: 700; display: block; }
+  .hero-actions { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .hero-card {
+    flex: 0 0 320px;
+    background: rgba(255,255,255,0.18);
+    border-radius: 26px; padding: 28px;
+    border: 1px solid rgba(255,255,255,0.4);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.15);
+    backdrop-filter: blur(8px);
+  }
+  .hero-card h3 { margin-top: 0; }
+  .hero-card p { color: rgba(255,255,255,0.92); line-height: 1.5; }
+  .hero-card button { width: 100%; margin-top: 20px; }
+
+  /* ===== CONTAINER / GLASS ===== */
+  .container { max-width: 1200px; margin: 0 auto; padding: 60px 30px; }
+  .glass-card {
+    background: rgba(255,255,255,0.92);
+    border-radius: 30px; padding: 40px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.08);
+    border: 1px solid rgba(255,255,255,0.7);
+  }
+  .section-title { text-align: center; color: #1f8a3e; font-size: 2rem; margin-bottom: 10px; }
+  .section-subtitle { text-align: center; max-width: 720px; margin: 0 auto 35px; color: #5a6b5a; }
+
+  /* ===== FEATURES ===== */
+  .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+  .feature-card {
+    background: linear-gradient(150deg, #ffffff, #f4fff6);
+    border: 1px solid rgba(43,122,43,0.15);
+    border-radius: 24px; padding: 24px;
+    box-shadow: 0 12px 30px rgba(43,122,43,0.08);
+  }
+  .feature-card h3 { margin: 0 0 10px; color: #1f2e1f; }
+  .feature-card p { margin: 0 0 18px; color: #4a604a; }
+  .pill-btn {
+    border: none; background: none; color: #1f8a3e;
+    font-weight: 600; font-size: 0.95rem; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+
+  /* ===== INPUTS ===== */
+  input[type="text"], input[type="file"], select {
+    padding: 10px 14px; width: 100%; max-width: 420px;
+    margin-bottom: 12px; border-radius: 10px;
+    border: 1px solid #d4e1d4; font-size: 0.95rem;
+    font-family: inherit;
+  }
+  .upload-section { display: none; margin-top: 20px; }
+  #liveCameraSection { margin-top: 20px; text-align: center; }
+  #liveCameraSection img {
+    border: 4px solid rgba(43,122,43,0.35);
+    border-radius: 18px; background: black;
+    width: min(95vw, 820px); max-width: 100%;
+    height: auto; aspect-ratio: 4/3;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+  }
+  .action-buttons { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-top: 25px; }
+
+  /* ===== BUTTONS ===== */
+  .primary-btn, .secondary-btn {
+    padding: 14px 28px; border-radius: 999px; border: none;
+    cursor: pointer; font-size: 1rem; font-weight: 600;
+    font-family: inherit;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .primary-btn {
+    background: linear-gradient(120deg, #2b7a2b, #49b649);
+    color: white; box-shadow: 0 12px 24px rgba(43,122,43,0.3);
+  }
+  .secondary-btn { background: transparent; color: #1f8a3e; border: 2px solid rgba(31,138,62,0.4); }
+  .primary-btn:hover, .secondary-btn:hover { transform: translateY(-2px); }
+  .primary-btn.ghost { background: rgba(255,255,255,0.15); box-shadow: none; border: 2px solid rgba(255,255,255,0.6); color: #fff; }
+  .secondary-btn.ghost { background: transparent; border-color: rgba(255,255,255,0.6); color: #fff; }
+
+  /* ===== OUTPUT ===== */
+  .output-image {
+    max-width: 100%; max-height: 480px;
+    border: 3px solid #2b7a2b; border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+    transition: transform 0.3s ease;
+  }
+  .output-image:hover { transform: scale(1.02); }
+  .result { display: none; }
+  .result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .result-card { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 12px 25px rgba(0,0,0,0.08); }
+  .highlight { font-weight: bold; color: #2b7a2b; font-size: 1.3rem; }
+
+  /* ===== WEATHER SECTION ===== */
+  .weather-panel { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 15px; }
+  .weather-panel input { flex: 1; min-width: 260px; }
+  .weather-panel button { flex-shrink: 0; }
+  .weather-status { color: #4b5d4b; font-style: italic; text-align: center; }
+
+  /* Weather location auto-detect bar */
+  .weather-locate-bar { display: flex; justify-content: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .locate-btn {
+    padding: 8px 18px; border-radius: 999px;
+    background: rgba(31,138,62,0.1); border: 1px solid rgba(31,138,62,0.3);
+    color: #1f8a3e; cursor: pointer; font-size: 0.88rem; font-family: inherit;
+    font-weight: 600; transition: all 0.2s;
+  }
+  .locate-btn:hover { background: rgba(31,138,62,0.2); transform: translateY(-1px); }
+
+  /* Current weather big display */
+  .weather-current {
+    display: flex; flex-wrap: wrap; gap: 24px;
+    justify-content: center; align-items: center;
+    margin: 24px 0;
+  }
+  .w-main {
+    display: flex; align-items: center; gap: 16px;
+    background: linear-gradient(135deg, #1f8a3e, #5cd07c);
+    border-radius: 24px; padding: 28px 36px; color: white;
+    box-shadow: 0 18px 40px rgba(31,138,62,0.3);
+    min-width: 240px;
+  }
+  .w-icon { font-size: 4rem; }
+  .w-temp { font-family: 'Space Mono', monospace; font-size: 3.5rem; font-weight: 700; line-height: 1; }
+  .w-desc { font-size: 1rem; opacity: 0.9; margin-top: 4px; text-transform: capitalize; }
+  .w-city { font-size: 0.85rem; opacity: 0.8; font-family: 'Space Mono', monospace; }
+
+  .w-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .w-stat {
+    background: white; border: 1px solid rgba(43,122,43,0.12);
+    border-radius: 16px; padding: 16px; text-align: center;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+  }
+  .w-stat-icon { font-size: 1.5rem; margin-bottom: 6px; }
+  .w-stat-value { font-family: 'Space Mono', monospace; font-size: 1.1rem; font-weight: 700; color: #1f2e1f; }
+  .w-stat-label { font-size: 0.72rem; color: #6a8a6a; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* Rain cards */
+  .weather-cards { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-top: 20px; }
+  .weather-card {
+    background: white; border-radius: 20px; padding: 24px;
+    width: 180px; box-shadow: 0 12px 30px rgba(0,0,0,0.08); text-align: center;
+    border: 1px solid rgba(43,122,43,0.1);
+  }
+  .weather-card h3 { margin: 0 0 8px; font-size: 0.95rem; color: #5a6b5a; }
+  .weather-card .probability { font-size: 2.5rem; font-weight: bold; margin: 10px 0 5px; color: #1d4f1d; font-family: 'Space Mono', monospace; }
+
+  /* 5-day forecast strip */
+  .forecast-strip { display: flex; gap: 10px; overflow-x: auto; padding: 8px 0 16px; margin-top: 20px; }
+  .forecast-strip::-webkit-scrollbar { height: 4px; }
+  .forecast-strip::-webkit-scrollbar-thumb { background: #c5ddc5; border-radius: 2px; }
+  .fc-card {
+    flex-shrink: 0; background: white;
+    border: 1px solid rgba(43,122,43,0.1);
+    border-radius: 16px; padding: 14px 18px; text-align: center;
+    min-width: 100px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+    transition: transform 0.2s;
+  }
+  .fc-card:hover { transform: translateY(-2px); }
+  .fc-day { font-size: 0.78rem; color: #6a8a6a; margin-bottom: 8px; font-family: 'Space Mono', monospace; }
+  .fc-icon { font-size: 1.8rem; margin-bottom: 6px; }
+  .fc-temps { font-size: 0.85rem; }
+  .fc-high { color: #d4820a; font-weight: 700; }
+  .fc-low { color: #5a8a9a; }
+  .fc-rain { font-size: 0.72rem; color: #2b7a9a; margin-top: 4px; }
+
+  /* Farm advisory */
+  .farm-advisory {
+    margin-top: 24px; background: linear-gradient(135deg, #f0fff4, #e8f8f0);
+    border: 1px solid rgba(43,122,43,0.2); border-radius: 20px; padding: 20px;
+  }
+  .farm-advisory h4 { margin: 0 0 12px; color: #1f8a3e; font-size: 1rem; }
+  .adv-item { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid rgba(43,122,43,0.08); font-size: 0.88rem; color: #3a5a3a; line-height: 1.5; }
+  .adv-item:last-child { border-bottom: none; }
+  .adv-icon { flex-shrink: 0; font-size: 1.1rem; }
+
+  /* ===== CHATBOT LAUNCH BUTTON ===== */
+  #chatToggle {
+    position: fixed; bottom: 28px; right: 28px;
+    width: 62px; height: 62px;
+    background: linear-gradient(135deg, #1f8a3e, #49c96a);
+    border-radius: 50%; border: none; cursor: pointer;
+    font-size: 1.6rem; color: white;
+    box-shadow: 0 8px 24px rgba(31,138,62,0.45);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.25s, box-shadow 0.25s;
+    z-index: 999;
+  }
+  #chatToggle:hover { transform: scale(1.1) rotate(-5deg); box-shadow: 0 14px 36px rgba(31,138,62,0.6); }
+  #chatToggle .badge {
+    position: absolute; top: -4px; right: -4px;
+    background: #e83e3e; color: white;
+    width: 20px; height: 20px; border-radius: 50%;
+    font-size: 0.65rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid white;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 960px) {
+    .hero { padding: 50px 8% 60px; }
+    .hero-content h1 { font-size: 2.3rem; }
+    .hero-card { flex: 1 1 100%; }
+    .w-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .container { padding: 40px 20px; }
+    .glass-card { padding: 28px; }
+    .hero { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    #chatWindow { bottom: 90px; right: 12px; }
+    #chatToggle { bottom: 18px; right: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-wrap">
+
+<!-- ===== HERO ===== -->
+<header class="hero" id="home">
+  <div class="hero-content">
+    <p class="eyebrow">All in one Farming App!</p>
+    <h1>Precision farming decisions in seconds !!</h1>
+    <p class="hero-subtitle">Upload a single frame or tap into your live feed to diagnose leaf health, gauge irrigation urgency, disease detection &amp; weed detection.</p>
+    <div class="hero-stats">
+      <div class="stat-card"><span class="stat-value">🍃 Check Nutrient deficiency</span></div>
+      <div class="stat-card"><span class="stat-value">💧 Irrigation required</span></div>
+      <div class="stat-card"><span class="stat-value">🦠 Disease Detection</span></div>
+      <div class="stat-card"><span class="stat-value">🌾 Weed Detection</span></div>
+    </div>
+    <div class="hero-actions">
+      <button class="primary-btn" onclick="showUpload('nutrient-deficiency')">Start nutrient scan</button>
+      <button class="primary-btn" onclick="showUpload('irrigation-necessity')">Check irrigation</button>
+      <button class="secondary-btn ghost" onclick="document.getElementById('weather').scrollIntoView({behavior:'smooth'})">Weather outlook</button>
+      <button class="primary-btn" onclick="showUpload('weed-detection')">Weed Scan</button>
+      <button class="primary-btn" onclick="showUpload('disease-detection')">Disease Scan</button>
+    </div>
+  </div>
+  <div class="hero-card">
+    <h3>☁️ Live Weather Pulse</h3>
+    <p id="heroWeather">Enter a location below to sync forecast data.</p>
+    <button class="primary-btn ghost" onclick="document.getElementById('weather').scrollIntoView({behavior:'smooth'})">Update forecast</button>
+  </div>
+</header>
+
+<!-- ===== FEATURES ===== -->
+<section class="container" id="features">
+  <div class="glass-card">
+    <h2 class="section-title">Features</h2>
+    <p class="section-subtitle">Seamlessly switch between nutrient deficiency detection, irrigation advisory, disease classification and weed detection for faster field decisions.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <h3>🍃 Leaf deficiency detection</h3>
+        <p>Find nutrient-deficiencies like Nitrogen (N), Phosphorus (P), and Potassium (K) from leaf images.</p>
+        <button class="pill-btn" onclick="showUpload('nutrient-deficiency')">Run scan →</button>
+      </div>
+      <div class="feature-card">
+        <h3>💧 Water need estimation</h3>
+        <p>Combines soil brightness heuristics with leaf stress predictions to calculate mm of irrigation required.</p>
+        <button class="pill-btn" onclick="showUpload('irrigation-necessity')">Run scan →</button>
+      </div>
+      <div class="feature-card">
+        <h3>🦠 Disease Classification</h3>
+        <p>Detect diseases like Brown Spot, Bacterial Leaf Blight, Leaf Blast, and Sheath Blight in crops.</p>
+        <button class="pill-btn" onclick="showUpload('disease-detection')">Run scan →</button>
+      </div>
+      <div class="feature-card">
+        <h3>🌾 Weed detection</h3>
+        <p>Detect and count weeds amongst crops in the field for targeted herbicide application.</p>
+        <button class="pill-btn" onclick="showUpload('weed-detection')">Run scan →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== UPLOAD SECTION ===== -->
+<div class="container glass-card upload-section" id="uploadSection">
+  <h2 id="uploadTitle">Upload Image or Capture Live Frame</h2>
+  <input type="file" id="imageInput" accept="image/*" />
+  <div id="irrigationInputs" style="display:none; margin-top:15px;">
+    <select id="cropType">
+      <option value="potato">Potato</option>
+      <option value="tomato">Tomato</option>
+      <option value="wheat">Wheat</option>
+      <option value="rice">Rice</option>
+      <option value="maize">Maize</option>
+      <option value="cotton">Cotton</option>
+      <option value="soybean">Soybean</option>
+      <option value="groundnut">Groundnut</option>
+      <option value="sugarcane">Sugarcane</option>
+    </select>
+    <select id="irrigationMethod">
+      <option value="flood">Flood</option>
+      <option value="drip">Drip</option>
+      <option value="sprinkler">Sprinkler</option>
+      <option value="furrow">Furrow</option>
+      <option value="manual">Manual</option>
+    </select>
+  </div>
+  <div id="liveCameraSection" style="margin-top:20px;">
+    <h3>📸 Live Camera Feed</h3>
+    <img id="liveVideo" src="http://10.161.48.234:8080/video" width="640" height="480" alt="Live camera feed">
+    <p id="videoStatus" style="color:green; margin-top:10px;">Auto capturing every 5 seconds...</p>
+  </div>
+  <div class="action-buttons">
+    <button id="submitBtn" class="primary-btn" onclick="uploadImage()">Analyze Now</button>
+    <button class="secondary-btn" onclick="uploadImage(true)">Capture Current Frame</button>
+  </div>
+</div>
+
+<div id="loadingIndicator" style="display:none; margin-top:20px;">
+  <div style="text-align:center;">
+    <div style="border:4px solid #f3f3f3; border-top:4px solid #1a711a; border-radius:50%; width:40px; height:40px; animation:spin 1s linear infinite; margin:0 auto;"></div>
+    <p style="margin-top:10px; color:#0b990b; font-weight:bold;">Processing your image...</p>
+  </div>
+</div>
+
+<div class="container glass-card result" id="resultBox">
+  <h2 class="section-title">Live results</h2>
+  <div id="prediction" class="result-grid"></div>
+</div>
+
+<!-- ===== WEATHER SECTION (OpenWeatherMap) ===== -->
+<section class="container glass-card" id="weather">
+  <h2 class="section-title">Weather Intelligence</h2>
+  <p class="section-subtitle">Live forecast powered by OpenWeatherMap. Enter any city or auto-detect your location for farm-specific advisories.</p>
+
+  <div class="weather-locate-bar">
+    <button class="locate-btn" onclick="autoLocateWeather()">📍 Use My Location</button>
+  </div>
+  <div class="weather-panel">
+    <input type="text" id="weatherLocation" placeholder="City or City,CountryCode  (e.g. Chennai,IN)" onkeydown="if(event.key==='Enter') fetchWeather()"/>
+    <button class="primary-btn" onclick="fetchWeather()">🔍 Get Forecast</button>
+  </div>
+  <p id="weatherStatus" class="weather-status">Awaiting location...</p>
+
+  <!-- Current conditions -->
+  <div id="weatherCurrentWrap" style="display:none;">
+    <div class="weather-current">
+      <div class="w-main">
+        <div class="w-icon" id="wIcon">☀️</div>
+        <div>
+          <div class="w-temp" id="wTemp">--°C</div>
+          <div class="w-desc" id="wDesc">--</div>
+          <div class="w-city" id="wCity">--</div>
+        </div>
+      </div>
+      <div class="w-stats-grid">
+        <div class="w-stat"><div class="w-stat-icon">🤔</div><div class="w-stat-value" id="wFeels">--</div><div class="w-stat-label">Feels Like</div></div>
+        <div class="w-stat"><div class="w-stat-icon">💧</div><div class="w-stat-value" id="wHumidity">--</div><div class="w-stat-label">Humidity</div></div>
+        <div class="w-stat"><div class="w-stat-icon">💨</div><div class="w-stat-value" id="wWind">--</div><div class="w-stat-label">Wind</div></div>
+        <div class="w-stat"><div class="w-stat-icon">👁</div><div class="w-stat-value" id="wVis">--</div><div class="w-stat-label">Visibility</div></div>
+        <div class="w-stat"><div class="w-stat-icon">📊</div><div class="w-stat-value" id="wPressure">--</div><div class="w-stat-label">Pressure</div></div>
+        <div class="w-stat"><div class="w-stat-icon">🌫</div><div class="w-stat-value" id="wClouds">--</div><div class="w-stat-label">Cloud Cover</div></div>
+      </div>
+    </div>
+
+    <!-- Rain probability cards -->
+    <div class="weather-cards">
+      <div class="weather-card">
+        <h3>Today</h3>
+        <p class="probability" id="todayRain">--%</p>
+        <small>Rain probability</small>
+      </div>
+      <div class="weather-card">
+        <h3>Tomorrow</h3>
+        <p class="probability" id="tomorrowRain">--%</p>
+        <small>Rain probability</small>
+      </div>
+      <div class="weather-card">
+        <h3>Today Rain</h3>
+        <p class="probability" id="todayRainMM" style="font-size:1.8rem">-- mm</p>
+        <small>Expected rainfall</small>
+      </div>
+    </div>
+
+    <!-- 5-day forecast strip -->
+    <div style="margin-top:24px;">
+      <h4 style="color:#1f8a3e; margin-bottom:4px; font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">📅 5-Day Forecast</h4>
+      <div class="forecast-strip" id="forecastStrip"></div>
+    </div>
+
+    <!-- Farm advisory -->
+    <div class="farm-advisory" id="farmAdvisory">
+      <h4>🚜 Farm Advisory</h4>
+      <div id="advisoryItems"></div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /page-wrap -->
+
+<!-- ===== CHATBOT LAUNCH BUTTON ===== -->
+<button id="chatToggle" onclick="window.location.href='chatbot.html'" title="Open AgriBot Assistant">
+  <span>🌱</span>
+  <span class="badge" id="chatBadge" style="display:none">!</span>
+</button>
+
+<script>
+// =====================================================================
+// ⚙️ CONFIGURATION — paste your keys here
+// =====================================================================
+const OPENWEATHER_API_KEY = "8a6a51f60b7f3b2c6feb06938e1ff8a6"; // <-- replace this
+const API_BASE = "http://127.0.0.1:8000";
+const WEATHER_REFRESH_MS = 15 * 60 * 1000;
+
+// =====================================================================
+// EXISTING UPLOAD / SCAN CODE (unchanged)
+// =====================================================================
+let currentTask = "";
+let isCapturing = false;
+let autoCaptureInterval = null;
+let weatherInterval = null;
+
+function showUpload(task) {
+  currentTask = task;
+  document.getElementById("uploadSection").style.display = "block";
+  document.getElementById("uploadTitle").innerText = "Upload an image or use live feed for: " + task.replace(/-/g, " ");
+  document.getElementById("irrigationInputs").style.display = task === "irrigation-necessity" ? "block" : "none";
+  document.getElementById("resultBox").style.display = "none";
+  if (autoCaptureInterval) clearInterval(autoCaptureInterval);
+  autoCaptureInterval = setInterval(() => { if (!isCapturing) uploadImage(true); }, 5000);
+  document.getElementById("uploadSection").scrollIntoView({ behavior: "smooth" });
+}
+
+window.addEventListener("beforeunload", () => {
+  if (autoCaptureInterval) clearInterval(autoCaptureInterval);
+  if (weatherInterval) clearInterval(weatherInterval);
+});
+
+async function uploadImage(isAuto = false) {
+  if (isCapturing) return;
+  isCapturing = true;
+  try {
+    let fileBlob = document.getElementById("imageInput").files[0] || null;
+    if (!fileBlob) {
+      const frameResponse = await fetch(`${API_BASE}/get_frame`);
+      if (!frameResponse.ok) { isCapturing = false; return; }
+      fileBlob = await frameResponse.blob();
+    }
+    if (!fileBlob) { isCapturing = false; return; }
+
+    const submitBtn = document.getElementById("submitBtn");
+    if (!isAuto) {
+      document.getElementById("loadingIndicator").style.display = "block";
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.innerText = "Processing..."; }
+    }
+
+    const formData = new FormData();
+    formData.append("file", fileBlob, "frame.jpg");
+    const cropType = document.getElementById("cropType")?.value || "potato";
+    const irrigationMethod = document.getElementById("irrigationMethod")?.value || "flood";
+
+    const endpointMap = { "nutrient-deficiency": "detect-nutrient-deficiency", "irrigation-necessity": "check-irrigation", "weed-detection": "detect-weed", "disease-detection": "detect-disease" };
+    const endpoint = endpointMap[currentTask];
+    let url = `${API_BASE}/${endpoint}`;
+    if (currentTask === "irrigation-necessity") url += `?crop_type=${cropType}&irrigation_method=${irrigationMethod}`;
+
+    const response = await fetch(url, { method: "POST", body: formData });
+    const data = await response.json();
+    if (!data) return;
+
+    document.getElementById("resultBox").style.display = "block";
+    let html = "";
+    if (endpoint === "detect-nutrient-deficiency") {
+      html = `<div class="result-card"><h3>🍃 Nutrient Deficiency Analysis</h3><p><b>Prediction:</b> ${data.prediction}</p><p><b>Confidence:</b> ${data.confidence}</p>${data.output_image ? `<div style="margin-top:20px;text-align:center;"><img src="${data.output_image}" class="output-image" alt="Annotated"></div>` : ""}</div>`;
+    } else if (endpoint === "check-irrigation") {
+      html = `<div class="result-card"><h3>💧 Irrigation Recommendation</h3><p><b>Leaf Status:</b> ${data.leaf_status}</p><p><b>Soil Status:</b> ${data.soil_status}</p><p><b>Crop:</b> ${data.crop}</p><p><b>Method:</b> ${data.irrigation_method}</p><p><b>Water Needed:</b> <span class="highlight">${data.water_needed_mm} mm</span></p>${data.output_image ? `<div style="margin-top:20px;text-align:center;"><img src="${data.output_image}" class="output-image" alt="Annotated"></div>` : ""}</div>`;
+    } else if (endpoint === "detect-weed") {
+      html = `<div class="result-card"><h3>🌾 Weed Detection</h3><p><b>Count:</b> ${data.weed_count}</p><p><b>Confidence:</b> ${data.confidence}</p><img src="${data.output_image}" class="output-image"></div>`;
+    } else if (endpoint === "detect-disease") {
+      html = `<div class="result-card"><h3>🦠 Disease Detection</h3><p><b>Disease:</b> ${data.disease}</p><p><b>Confidence:</b> ${data.confidence}</p></div>`;
+    } else {
+      html = `<div class="result-card"><pre>${JSON.stringify(data, null, 2)}</pre></div>`;
+    }
+    document.getElementById("prediction").innerHTML = html;
+  } catch (error) { console.error("Error:", error); }
+  finally {
+    isCapturing = false;
+    document.getElementById("loadingIndicator").style.display = "none";
+    const submitBtn = document.getElementById("submitBtn");
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.innerText = "Analyze Now"; }
+  }
+}
+
+// =====================================================================
+// WEATHER — OpenWeatherMap Free API
+// =====================================================================
+const OW_ICON_MAP = {
+  "01d":"☀️","01n":"🌙","02d":"⛅","02n":"⛅","03d":"☁️","03n":"☁️",
+  "04d":"☁️","04n":"☁️","09d":"🌧","09n":"🌧","10d":"🌦","10n":"🌦",
+  "11d":"⛈","11n":"⛈","13d":"❄️","13n":"❄️","50d":"🌫","50n":"🌫"
+};
+
+function owIcon(code) { return OW_ICON_MAP[code] || "🌡"; }
+
+function getDayLabel(dtUnix) {
+  const d = new Date(dtUnix * 1000);
+  const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  return days[d.getDay()];
+}
+
+function buildFarmAdvisory(current, forecast) {
+  const items = [];
+  const wId = current.weather[0].id;
+  const wind = current.wind.speed * 3.6; // m/s to km/h
+  const rain1h = current.rain?.["1h"] || 0;
+  const humidity = current.humidity;
+
+  // Weather condition advisory
+  if (wId >= 200 && wId < 300) items.push({ icon:"⛈", text:"<strong>Thunderstorm Warning:</strong> Avoid open fields, secure equipment and livestock. Do not spray pesticides." });
+  else if (wId >= 500 && wId < 600) items.push({ icon:"🌧", text:`<strong>Rain Alert:</strong> Delay fertilizer and pesticide spraying — runoff will reduce effectiveness. Good for transplanting if light rain.` });
+  else if (wId >= 600 && wId < 700) items.push({ icon:"❄️", text:"<strong>Cold/Snow Conditions:</strong> Protect frost-sensitive crops. Consider mulching." });
+  else if (wId === 800) items.push({ icon:"☀️", text:"<strong>Clear Weather:</strong> Ideal for harvesting, grain drying, and threshing. Schedule irrigation in early morning to reduce evaporation." });
+  else items.push({ icon:"⛅", text:"<strong>Cloudy Conditions:</strong> Monitor for fungal disease development in high-humidity areas. Good for farm labour without heat stress." });
+
+  // Wind
+  if (wind > 40) items.push({ icon:"💨", text:`<strong>Strong Winds (${wind.toFixed(0)} km/h):</strong> Avoid all spraying. Secure greenhouse covers and young plants. High lodging risk for cereals.` });
+  else if (wind > 20) items.push({ icon:"🍃", text:`<strong>Moderate Winds (${wind.toFixed(0)} km/h):</strong> Reduce spray pressure; check for spray drift onto adjacent fields.` });
+  else items.push({ icon:"🌬", text:`<strong>Light Breeze (${wind.toFixed(0)} km/h):</strong> Favourable conditions for spraying operations.` });
+
+  // Humidity
+  if (humidity > 80) items.push({ icon:"💦", text:`<strong>High Humidity (${humidity}%):</strong> Elevated risk of fungal diseases (blast, sheath blight). Apply preventive fungicide if crop is at susceptible stage.` });
+  else if (humidity < 35) items.push({ icon:"🏜", text:`<strong>Low Humidity (${humidity}%):</strong> Increase irrigation frequency. Monitor soil moisture closely, especially for shallow-rooted crops.` });
+
+  // Rain
+  if (rain1h > 0) items.push({ icon:"💧", text:`<strong>Ongoing Rainfall (${rain1h.toFixed(1)} mm/hr):</strong> Natural irrigation benefit. Delay scheduled irrigation for the next few hours.` });
+
+  return items;
+}
+
+async function fetchWeather(isAuto = false) {
+  const locationInput = document.getElementById("weatherLocation");
+  const statusEl = document.getElementById("weatherStatus");
+  const location = (locationInput.value.trim() || "Chennai,IN");
+  if (!isAuto) statusEl.textContent = "Fetching forecast from OpenWeatherMap...";
+
+  if (!OPENWEATHER_API_KEY || OPENWEATHER_API_KEY === "YOUR_OPENWEATHERMAP_API_KEY") {
+    statusEl.textContent = "⚠️ Please set your OpenWeatherMap API key in the script (OPENWEATHER_API_KEY variable). Get a free key at openweathermap.org/api";
+    return;
+  }
+
+  try {
+    // Current weather
+    const currentRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(location)}&units=metric&appid=${OPENWEATHER_API_KEY}`);
+    if (!currentRes.ok) throw new Error("Location not found — check spelling or add country code (e.g. Chennai,IN)");
+    const current = await currentRes.json();
+
+    // 5-day forecast (every 3 hours)
+    const forecastRes = await fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(location)}&units=metric&appid=${OPENWEATHER_API_KEY}`);
+    const forecastData = await forecastRes.json();
+
+    // Render current
+    document.getElementById("wIcon").textContent = owIcon(current.weather[0].icon);
+    document.getElementById("wTemp").textContent = `${Math.round(current.main.temp)}°C`;
+    document.getElementById("wDesc").textContent = current.weather[0].description;
+    document.getElementById("wCity").textContent = `${current.name}, ${current.sys.country}`;
+    document.getElementById("wFeels").textContent = `${Math.round(current.main.feels_like)}°C`;
+    document.getElementById("wHumidity").textContent = `${current.main.humidity}%`;
+    document.getElementById("wWind").textContent = `${(current.wind.speed * 3.6).toFixed(1)} km/h`;
+    document.getElementById("wVis").textContent = `${(current.visibility / 1000).toFixed(1)} km`;
+    document.getElementById("wPressure").textContent = `${current.main.pressure} hPa`;
+    document.getElementById("wClouds").textContent = `${current.clouds.all}%`;
+
+    // Rain probability — use first few forecast items for today/tomorrow
+    const list = forecastData.list;
+    const now = Date.now() / 1000;
+    const todayItems = list.filter(i => i.dt < now + 86400);
+    const tomorrowItems = list.filter(i => i.dt >= now + 86400 && i.dt < now + 172800);
+    const todayMaxPop = Math.round(Math.max(...todayItems.map(i => (i.pop || 0) * 100), 0));
+    const tomorrowMaxPop = Math.round(Math.max(...tomorrowItems.map(i => (i.pop || 0) * 100), 0));
+    const todayRainMM = todayItems.reduce((s, i) => s + (i.rain?.["3h"] || 0), 0);
+
+    document.getElementById("todayRain").textContent = `${todayMaxPop}%`;
+    document.getElementById("tomorrowRain").textContent = `${tomorrowMaxPop}%`;
+    document.getElementById("todayRainMM").textContent = `${todayRainMM.toFixed(1)} mm`;
+
+    // 5-day forecast strip (one per day, midday reading)
+    const dailyMap = {};
+    list.forEach(item => {
+      const date = new Date(item.dt * 1000);
+      const dateKey = date.toDateString();
+      if (!dailyMap[dateKey]) dailyMap[dateKey] = [];
+      dailyMap[dateKey].push(item);
+    });
+    const forecastDays = Object.entries(dailyMap).slice(0, 5);
+    const stripHTML = forecastDays.map(([dateStr, items]) => {
+      const mid = items[Math.floor(items.length / 2)];
+      const maxTemp = Math.round(Math.max(...items.map(i => i.main.temp_max)));
+      const minTemp = Math.round(Math.min(...items.map(i => i.main.temp_min)));
+      const pop = Math.round(Math.max(...items.map(i => (i.pop || 0) * 100)));
+      const rain = items.reduce((s, i) => s + (i.rain?.["3h"] || 0), 0);
+      const label = new Date(dateStr).toDateString() === new Date().toDateString() ? "Today" : getDayLabel(mid.dt);
+      return `<div class="fc-card">
+        <div class="fc-day">${label}</div>
+        <div class="fc-icon">${owIcon(mid.weather[0].icon)}</div>
+        <div class="fc-temps"><span class="fc-high">${maxTemp}°</span> <span class="fc-low">/ ${minTemp}°</span></div>
+        <div class="fc-rain">${pop}% 💧${rain > 0 ? ` ${rain.toFixed(1)}mm` : ""}</div>
+      </div>`;
+    }).join("");
+    document.getElementById("forecastStrip").innerHTML = stripHTML;
+
+    // Farm advisory
+    const advItems = buildFarmAdvisory(current, forecastData);
+    document.getElementById("advisoryItems").innerHTML = advItems.map(a => `<div class="adv-item"><div class="adv-icon">${a.icon}</div><div>${a.text}</div></div>`).join("");
+
+    document.getElementById("weatherCurrentWrap").style.display = "block";
+    statusEl.textContent = `Updated ${new Date().toLocaleTimeString()} · ${current.name}, ${current.sys.country}`;
+
+    // Update hero
+    document.getElementById("heroWeather").textContent = `${current.name}: ${Math.round(current.main.temp)}°C, ${current.weather[0].description}. Today rain: ${todayMaxPop}% · Tomorrow: ${tomorrowMaxPop}%`;
+
+  } catch (err) {
+    statusEl.textContent = `⚠️ ${err.message}`;
+  }
+}
+
+function autoLocateWeather() {
+  if (!navigator.geolocation) { alert("Geolocation not supported by your browser."); return; }
+  document.getElementById("weatherStatus").textContent = "Detecting your location...";
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const { latitude: lat, longitude: lon } = pos.coords;
+    if (!OPENWEATHER_API_KEY || OPENWEATHER_API_KEY === "YOUR_OPENWEATHERMAP_API_KEY") {
+      document.getElementById("weatherStatus").textContent = "⚠️ Set OPENWEATHER_API_KEY first.";
+      return;
+    }
+    try {
+      // Reverse geocode via OpenWeatherMap
+      const res = await fetch(`https://api.openweathermap.org/geo/1.0/reverse?lat=${lat}&lon=${lon}&limit=1&appid=${OPENWEATHER_API_KEY}`);
+      const data = await res.json();
+      if (data.length > 0) {
+        const q = `${data[0].name},${data[0].country}`;
+        document.getElementById("weatherLocation").value = q;
+        fetchWeather();
+      } else {
+        document.getElementById("weatherStatus").textContent = "Could not determine location name. Please type it manually.";
+      }
+    } catch { document.getElementById("weatherStatus").textContent = "Location detection failed. Please type manually."; }
+  }, () => { document.getElementById("weatherStatus").textContent = "Location access denied. Please enter city manually."; });
+}
+
+function initWeatherSection() {
+  const inp = document.getElementById("weatherLocation");
+  if (inp && !inp.value) inp.value = "Chennai,IN";
+  fetchWeather();
+  if (weatherInterval) clearInterval(weatherInterval);
+  weatherInterval = setInterval(() => fetchWeather(true), WEATHER_REFRESH_MS);
+}
+
+// =====================================================================
+// INIT
+// =====================================================================
+initWeatherSection();
+
+// Show badge on chatbot button after 4s
+setTimeout(() => {
+  document.getElementById("chatBadge").style.display = "flex";
+}, 4000);
+</script>
+</body>
+</html>

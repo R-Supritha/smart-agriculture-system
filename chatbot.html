@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AgriBot — Smart Farm Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ===================== RESET & ROOT ===================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #08120d;
+  --surface:   #0c1a10;
+  --surface2:  #112118;
+  --surface3:  #172d1f;
+  --border:    #1e3d28;
+  --border2:   #254a32;
+  --accent:    #3ddc6e;
+  --accent2:   #a8ff78;
+  --accent3:   #1faa4a;
+  --text:      #dff0e4;
+  --text-dim:  #6a9a78;
+  --text-muted:#3a5a44;
+  --user-bg:   #112a1a;
+  --bot-bg:    #0c1e12;
+  --danger:    #ff6b6b;
+  --warn:      #ffd166;
+  --info:      #5bc4f5;
+  --glow:      rgba(61,220,110,0.15);
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Sora', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* ===================== BACKGROUND ===================== */
+.bg-mesh {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 50% at 15% 30%, rgba(61,220,110,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 85% 70%, rgba(31,170,74,0.05) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 40% at 50% 5%,  rgba(168,255,120,0.03) 0%, transparent 50%);
+}
+
+/* ===================== LAYOUT ===================== */
+.app {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column;
+  height: 100vh; height: 100dvh;
+}
+
+/* ===================== HEADER ===================== */
+header {
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 20px;
+  background: rgba(8,18,13,0.9);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.back-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text-dim); padding: 7px 14px;
+  border-radius: 10px; cursor: pointer; font-size: 0.82rem;
+  font-family: 'Sora', sans-serif; font-weight: 600;
+  text-decoration: none; transition: all 0.2s;
+  white-space: nowrap;
+}
+.back-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700; font-size: 1.15rem; color: var(--accent);
+}
+.logo-orb {
+  width: 36px; height: 36px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent3), var(--accent));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; flex-shrink: 0;
+  box-shadow: 0 0 18px rgba(61,220,110,0.3);
+}
+
+.header-spacer { flex: 1; }
+
+.header-controls {
+  display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+}
+
+.lang-btn {
+  display: flex; align-items: center;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; overflow-x: auto; overflow-y: hidden;
+  max-width: 340px; flex-shrink: 1;
+  scrollbar-width: none;
+}
+.lang-btn::-webkit-scrollbar { display: none; }
+.lang-option {
+  padding: 7px 11px; cursor: pointer; font-size: 0.78rem;
+  font-family: 'Sora', sans-serif; font-weight: 600;
+  color: var(--text-dim); transition: all 0.15s; border: none;
+  background: transparent;
+}
+.lang-option.active { background: var(--accent3); color: white; }
+.lang-option:hover:not(.active) { color: var(--accent); }
+
+.tts-pill {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text-dim); padding: 7px 12px;
+  border-radius: 10px; cursor: pointer; font-size: 0.78rem;
+  font-family: 'Sora', sans-serif; font-weight: 600;
+  transition: all 0.2s; user-select: none;
+}
+.tts-pill.on { border-color: var(--accent); color: var(--accent); background: rgba(61,220,110,0.06); }
+.tts-pill input { display: none; }
+
+.model-badge {
+  background: rgba(61,220,110,0.08); border: 1px solid rgba(61,220,110,0.2);
+  color: var(--text-muted); padding: 5px 10px; border-radius: 8px;
+  font-size: 0.72rem; font-family: 'Space Mono', monospace;
+  display: flex; align-items: center; gap: 4px;
+}
+.model-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+/* ===================== MESSAGES AREA ===================== */
+.messages-wrap {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  padding: 20px 16px 8px;
+  scroll-behavior: smooth;
+}
+.messages-wrap::-webkit-scrollbar { width: 4px; }
+.messages-wrap::-webkit-scrollbar-track { background: transparent; }
+.messages-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.messages-inner {
+  max-width: 780px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+/* ===================== MESSAGE BUBBLES ===================== */
+.msg {
+  display: flex; gap: 10px;
+  animation: msgSlide 0.28s cubic-bezier(0.22,1,0.36,1);
+}
+@keyframes msgSlide {
+  from { opacity:0; transform: translateY(12px) scale(0.97); }
+  to   { opacity:1; transform: translateY(0) scale(1); }
+}
+.msg.user { align-self: flex-end; flex-direction: row-reverse; max-width: 82%; }
+.msg.bot  { align-self: flex-start; max-width: 92%; }
+
+.msg-av {
+  width: 32px; height: 32px; border-radius: 10px;
+  flex-shrink: 0; display: flex; align-items: center;
+  justify-content: center; font-size: 0.95rem;
+  margin-top: 2px;
+}
+.bot  .msg-av { background: linear-gradient(135deg, #152d1e, #1e4a2a); border: 1px solid var(--border); }
+.user .msg-av { background: linear-gradient(135deg, #152030, #1e3a50); border: 1px solid #1e3a50; }
+
+.bubble {
+  padding: 11px 15px; border-radius: 16px;
+  font-size: 0.88rem; line-height: 1.65;
+}
+.bot  .bubble {
+  background: var(--bot-bg); border: 1px solid var(--border);
+  border-radius: 4px 16px 16px 16px; color: var(--text);
+}
+.user .bubble {
+  background: var(--user-bg); border: 1px solid var(--border2);
+  border-radius: 16px 4px 16px 16px; color: var(--text);
+}
+
+/* Markdown-ish rendering */
+.bubble h3 { color: var(--accent); font-size: 0.9rem; margin: 0 0 8px; }
+.bubble h4 { color: var(--accent2); font-size: 0.85rem; margin: 10px 0 5px; }
+.bubble strong { color: var(--accent2); }
+.bubble em { color: var(--text-dim); font-style: normal; }
+.bubble p { margin: 0 0 6px; }
+.bubble p:last-child { margin-bottom: 0; }
+.bubble ul, .bubble ol { padding-left: 18px; margin: 5px 0; }
+.bubble li { margin: 3px 0; }
+.bubble hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+.bubble code {
+  background: rgba(61,220,110,0.08); border: 1px solid rgba(61,220,110,0.15);
+  border-radius: 4px; padding: 1px 6px;
+  font-family: 'Space Mono', monospace; font-size: 0.8rem; color: var(--accent2);
+}
+.bubble pre {
+  background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px; margin: 8px 0;
+  overflow-x: auto; font-family: 'Space Mono', monospace;
+  font-size: 0.78rem; color: var(--accent2);
+}
+
+/* Tags */
+.ctag {
+  display: inline-block; padding: 2px 8px; border-radius: 5px;
+  font-size: 0.72rem; font-family: 'Space Mono', monospace;
+  margin: 2px; vertical-align: middle;
+}
+.ctag.n { background: rgba(255,209,102,0.12); color: var(--warn);   border: 1px solid rgba(255,209,102,0.25); }
+.ctag.p { background: rgba(255,107,107,0.12); color: var(--danger); border: 1px solid rgba(255,107,107,0.25); }
+.ctag.k { background: rgba(91,196,245,0.12); color: var(--info);   border: 1px solid rgba(91,196,245,0.25); }
+.ctag.d { background: rgba(61,220,110,0.08); color: var(--accent2); border: 1px solid rgba(61,220,110,0.2); }
+
+/* Typing indicator */
+.typing-wrap { display: flex; gap: 10px; align-self: flex-start; animation: msgSlide 0.28s ease; }
+.typing-dots { display: flex; gap: 4px; align-items: center; padding: 14px 16px; background: var(--bot-bg); border: 1px solid var(--border); border-radius: 4px 16px 16px 16px; }
+.typing-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: typDot 1.2s ease-in-out infinite; }
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typDot { 0%,60%,100%{transform:translateY(0);opacity:0.5;} 30%{transform:translateY(-6px);opacity:1;} }
+
+/* Quick chips */
+.chips-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.chip {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text-dim); padding: 6px 12px;
+  border-radius: 20px; cursor: pointer;
+  font-size: 0.78rem; font-family: 'Sora', sans-serif;
+  font-weight: 500; transition: all 0.18s;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); background: rgba(61,220,110,0.06); transform: translateY(-1px); }
+
+/* Welcome cards */
+.welcome-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+.wcard {
+  background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px; cursor: pointer; transition: all 0.2s;
+}
+.wcard:hover { border-color: var(--accent); background: rgba(61,220,110,0.04); transform: translateY(-1px); }
+.wcard .wi { font-size: 1.3rem; margin-bottom: 4px; }
+.wcard .wt { font-size: 0.8rem; font-weight: 600; color: var(--accent); }
+.wcard .ws { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+/* Streamed text cursor */
+.stream-cursor::after {
+  content: '▍'; color: var(--accent);
+  animation: blink 0.7s step-end infinite;
+}
+@keyframes blink { 50%{opacity:0;} }
+
+/* Error bubble */
+.error-msg .bubble {
+  background: rgba(255,107,107,0.07);
+  border-color: rgba(255,107,107,0.3);
+  color: var(--danger);
+}
+
+/* ===================== INPUT AREA ===================== */
+.input-area {
+  flex-shrink: 0;
+  border-top: 1px solid var(--border);
+  background: rgba(8,18,13,0.97);
+  backdrop-filter: blur(12px);
+  padding: 12px 16px 14px;
+}
+.input-inner { max-width: 780px; margin: 0 auto; }
+
+.input-row {
+  display: flex; gap: 8px; align-items: flex-end;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 8px 8px 8px 14px;
+  transition: border-color 0.2s;
+}
+.input-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(61,220,110,0.06); }
+
+#userInput {
+  flex: 1; background: transparent; border: none; outline: none;
+  color: var(--text); font-family: 'Sora', sans-serif; font-size: 0.9rem;
+  resize: none; min-height: 24px; max-height: 130px; line-height: 1.5;
+  padding: 4px 0;
+}
+#userInput::placeholder { color: var(--text-muted); }
+
+.ibtn {
+  width: 38px; height: 38px; border-radius: 10px;
+  border: none; cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; transition: all 0.18s;
+}
+#sendBtn {
+  background: linear-gradient(135deg, var(--accent3), var(--accent));
+  color: #08120d; font-size: 1.1rem; font-weight: 700;
+}
+#sendBtn:hover { transform: scale(1.06); opacity: 0.9; }
+#sendBtn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+#micBtn {
+  background: var(--surface3); border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+#micBtn:hover { border-color: var(--danger); color: var(--danger); }
+#micBtn.listening {
+  background: rgba(255,107,107,0.12); border-color: var(--danger); color: var(--danger);
+  animation: pulse 1s infinite;
+}
+
+.input-meta {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 7px; font-size: 0.72rem; color: var(--text-muted);
+  font-family: 'Space Mono', monospace;
+}
+.char-hint { transition: color 0.2s; }
+.char-hint.warn { color: var(--warn); }
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 600px) {
+  header { padding: 10px 12px; gap: 8px; }
+  .logo span.logo-text { display: none; }
+  .model-badge .label { display: none; }
+  .messages-wrap { padding: 14px 10px 6px; }
+  .input-area { padding: 10px 10px 12px; }
+  .welcome-grid { grid-template-columns: repeat(2, 1fr); }
+  .header-controls { gap: 6px; }
+}
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+
+<div class="app">
+  <!-- ===== HEADER ===== -->
+  <header>
+    <a href="index.html" class="back-btn">← Dashboard</a>
+
+    <div class="logo">
+      <div class="logo-orb">🌱</div>
+      <span class="logo-text">AgriBot</span>
+    </div>
+
+    <div class="header-spacer"></div>
+
+    <div class="header-controls">
+      <div class="model-badge">
+        <span class="dot"></span>
+        <span class="label">Llama 3.1 · Groq</span>
+      </div>
+
+      <div class="lang-btn" id="langBtns">
+        <button class="lang-option active" data-lang="en" onclick="setLang('en')" title="English">English</button>
+        <button class="lang-option" data-lang="hi" onclick="setLang('hi')" title="Hindi">हिन्दी</button>
+        <button class="lang-option" data-lang="ta" onclick="setLang('ta')" title="Tamil">தமிழ்</button>
+        <button class="lang-option" data-lang="te" onclick="setLang('te')" title="Telugu">తెలుగు</button>
+        <button class="lang-option" data-lang="kn" onclick="setLang('kn')" title="Kannada">ಕನ್ನಡ</button>
+        <button class="lang-option" data-lang="ml" onclick="setLang('ml')" title="Malayalam">മലയാളം</button>
+        <button class="lang-option" data-lang="bn" onclick="setLang('bn')" title="Bengali">বাংলা</button>
+      </div>
+
+      <div class="tts-pill on" id="ttsPill" onclick="toggleTTS()">
+        <input type="checkbox" id="ttsEnabled" checked>
+        🔊 Voice
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== MESSAGES ===== -->
+  <div class="messages-wrap" id="messagesWrap">
+    <div class="messages-inner" id="messagesInner"></div>
+  </div>
+
+  <!-- ===== INPUT ===== -->
+  <div class="input-area">
+    <div class="input-inner">
+      <div class="input-row">
+        <textarea id="userInput"
+          placeholder="Ask about crop diseases, NPK deficiency, fertilizers..."
+          rows="1"
+          onkeydown="handleKey(event)"
+          oninput="handleInput(this)"></textarea>
+        <button class="ibtn" id="micBtn" onclick="toggleMic()" title="Voice input">🎤</button>
+        <button class="ibtn" id="sendBtn" onclick="sendMessage()" title="Send">➤</button>
+      </div>
+      <div class="input-meta">
+        <span>Powered by Groq · llama-3.1-8b-instant (free)</span>
+        <span class="char-hint" id="charHint">Enter to send · Shift+Enter for newline</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// ⚙️ CONFIGURATION
+// =====================================================================
+// Get your FREE Groq API key at: https://console.groq.com
+const GROQ_API_KEY = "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";
+
+const GROQ_MODEL  = "llama-3.1-8b-instant";
+const GROQ_URL    = "https://api.groq.com/openai/v1/chat/completions";
+const MAX_HISTORY = 12;
+
+// =====================================================================
+// SYSTEM PROMPT — agriculture expert persona
+// =====================================================================
+const SYSTEM_PROMPTS = {
+  en: `You are AgriBot, an expert agricultural AI assistant specializing in:
+- Crop nutrient deficiency diagnosis (Nitrogen N, Phosphorus P, Potassium K) with specific fertilizer recommendations including product names, application rates in kg/acre, and timing
+- Crop disease identification and management: Brown Spot, Bacterial Leaf Blight, Leaf Blast, Sheath Blight, and others — with cultural, chemical (fungicide/bactericide names + dosage), and biological control methods
+- Irrigation advice, soil health, and general farming best practices
+- Weed management and herbicide recommendations
+
+Rules:
+- Be concise but complete. Use bullet points for lists. Use **bold** for key terms.
+- Always give specific product names and dosages when recommending treatments
+- If asked about a disease or deficiency, always cover: symptoms, cause/conditions, and management
+- For fertilizer questions, mention both chemical and organic options
+- Keep responses under 350 words unless the question genuinely needs more detail
+- Respond in English`,
+
+  hi: `आप AgriBot हैं, एक विशेषज्ञ कृषि AI सहायक जो निम्नलिखित में विशेषज्ञता रखते हैं:
+- फसल पोषक तत्व की कमी (N, P, K) का निदान और उर्वरक सिफारिशें
+- फसल रोग: ब्राउन स्पॉट, बैक्टीरियल लीफ ब्लाइट, लीफ ब्लास्ट, शीथ ब्लाइट
+- सिंचाई, मिट्टी स्वास्थ्य, और खरपतवार प्रबंधन
+
+नियम: संक्षिप्त और व्यावहारिक उत्तर दें। उत्पाद नाम और खुराक जरूर बताएं। हिन्दी में उत्तर दें।`,
+
+  ta: `நீங்கள் AgriBot, ஒரு நிபுணர் விவசாய AI உதவியாளர்:
+- N, P, K குறைபாடு கண்டறிதல் மற்றும் உர பரிந்துரைகள்
+- பயிர் நோய்கள்: பழுப்பு புள்ளி, பாக்டீரியல் லீஃப் ப்ளைட், லீஃப் ப்ளாஸ்ட்
+- நீர்ப்பாசனம், மண் ஆரோக்கியம், களை மேலாண்மை
+
+விதிகள்: சுருக்கமான, நடைமுறை பதில்கள் வழங்கவும். தயாரிப்பு பெயர்கள் மற்றும் அளவுகளை குறிப்பிடவும். தமிழில் பதிலளிக்கவும்.`,
+
+  te: `మీరు AgriBot, నిపుణ వ్యవసాయ AI సహాయకుడు:
+- N, P, K పోషకాల లోపాల నిర్ధారణ మరియు ఎరువుల సిఫార్సులు (ఉత్పత్తి పేర్లు, మోతాదులతో)
+- పంట వ్యాధులు: బ్రౌన్ స్పాట్, బాక్టీరియల్ లీఫ్ బ్లైట్, లీఫ్ బ్లాస్ట్, షీత్ బ్లైట్
+- నీటిపారుదల, మట్టి ఆరోగ్యం, కలుపు మొక్కల నిర్వహణ
+
+నిబంధనలు: సంక్షిప్తంగా, ఆచరణాత్మకంగా సమాధానం ఇవ్వండి. ఉత్పత్తి పేర్లు మరియు మోతాదులు తప్పకుండా పేర్కొనండి. తెలుగులో సమాధానం ఇవ్వండి.`,
+
+  kn: `ನೀವು AgriBot, ತಜ್ಞ ಕೃಷಿ AI ಸಹಾಯಕರಾಗಿದ್ದೀರಿ:
+- N, P, K ಪೋಷಕಾಂಶಗಳ ಕೊರತೆ ರೋಗನಿರ್ಣಯ ಮತ್ತು ಗೊಬ್ಬರ ಶಿಫಾರಸುಗಳು
+- ಬೆಳೆ ರೋಗಗಳು: ಬ್ರೌನ್ ಸ್ಪಾಟ್, ಬ್ಯಾಕ್ಟೀರಿಯಲ್ ಲೀಫ್ ಬ್ಲೈಟ್, ಲೀಫ್ ಬ್ಲಾಸ್ಟ್, ಶೀತ್ ಬ್ಲೈಟ್
+- ನೀರಾವರಿ, ಮಣ್ಣಿನ ಆರೋಗ್ಯ, ಕಳೆ ನಿರ್ವಹಣೆ
+
+ನಿಯಮಗಳು: ಸಂಕ್ಷಿಪ್ತ ಮತ್ತು ಪ್ರಾಯೋಗಿಕ ಉತ್ತರಗಳನ್ನು ನೀಡಿ. ಉತ್ಪನ್ನ ಹೆಸರುಗಳು ಮತ್ತು ಪ್ರಮಾಣಗಳನ್ನು ತಪ್ಪದೇ ಹೇಳಿ. ಕನ್ನಡದಲ್ಲಿ ಉತ್ತರಿಸಿ.`,
+
+  ml: `നിങ്ങൾ AgriBot, ഒരു വിദഗ്ധ കൃഷി AI സഹായകൻ:
+- N, P, K പോഷക കുറവ് രോഗനിർണ്ണയം, വളം ശുപാർശകൾ (ഉൽപ്പന്ന നാമങ്ങൾ, അളവുകൾ)
+- കൃഷി രോഗങ്ങൾ: ബ്രൗൺ സ്പോട്ട്, ബാക്ടീരിയൽ ലീഫ് ബ്ലൈറ്റ്, ലീഫ് ബ്ലാസ്റ്റ്, ഷീത് ബ്ലൈറ്റ്
+- ജലസേചനം, മണ്ണിന്റെ ആരോഗ്യം, കളനാശന പ്രബന്ധം
+
+നിയമങ്ങൾ: ഹ്രസ്വവും പ്രായോഗികവുമായ ഉത്തരങ്ങൾ നൽകുക. ഉൽപ്പന്ന നാമങ്ങളും അളവുകളും നൽകുക. മലയാളത്തിൽ ഉത്തരം നൽകുക.`,
+
+  bn: `আপনি AgriBot, একজন বিশেষজ্ঞ কৃষি AI সহকারী:
+- N, P, K পুষ্টির ঘাটতি নির্ণয় এবং সার সুপারিশ (পণ্যের নাম ও মাত্রাসহ)
+- ফসলের রোগ: ব্রাউন স্পট, ব্যাকটেরিয়াল লিফ ব্লাইট, লিফ ব্লাস্ট, শিথ ব্লাইট
+- সেচ, মাটির স্বাস্থ্য এবং আগাছা ব্যবস্থাপনা
+
+নিয়ম: সংক্ষিপ্ত ও ব্যবহারিক উত্তর দিন। পণ্যের নাম ও মাত্রা অবশ্যই উল্লেখ করুন। বাংলায় উত্তর দিন।`
+};
+
+// =====================================================================
+// QUICK SUGGESTIONS
+// =====================================================================
+const QUICK = {
+  en: [
+    { icon:"🟡", label:"Nitrogen deficiency",    q:"My rice leaves are turning yellow. What's the nitrogen deficiency fix?" },
+    { icon:"🔴", label:"Phosphorus deficiency",  q:"My crop shows purple/reddish leaves. Is this phosphorus deficiency?" },
+    { icon:"🔵", label:"Potassium deficiency",   q:"Brown scorching on leaf edges — potassium deficiency treatment?" },
+    { icon:"🟤", label:"Brown Spot",              q:"How to identify and treat Brown Spot disease in rice?" },
+    { icon:"🦠", label:"Bacterial Leaf Blight",   q:"What is Bacterial Leaf Blight and how to manage it?" },
+    { icon:"💨", label:"Leaf Blast",              q:"Explain Leaf Blast in rice — symptoms and best fungicides" },
+    { icon:"🌿", label:"Sheath Blight",           q:"How to control Sheath Blight disease in paddy?" },
+    { icon:"💧", label:"Irrigation advice",       q:"How do I know when my crops need irrigation?" }
+  ],
+  hi: [
+    { icon:"🟡", label:"नाइट्रोजन की कमी",     q:"मेरी धान की पत्तियाँ पीली हो रही हैं। नाइट्रोजन की कमी का उपाय बताएं।" },
+    { icon:"🔴", label:"फास्फोरस की कमी",      q:"फसल की पत्तियों पर बैंगनी/लाल रंग आ रहा है — फास्फोरस उपचार बताएं।" },
+    { icon:"🔵", label:"पोटाश की कमी",         q:"पत्तियों के किनारे भूरे हो रहे हैं — पोटाश की कमी का इलाज क्या है?" },
+    { icon:"🟤", label:"ब्राउन स्पॉट रोग",     q:"धान में ब्राउन स्पॉट रोग की पहचान और उपचार कैसे करें?" },
+    { icon:"🦠", label:"बैक्टीरियल लीफ ब्लाइट", q:"बैक्टीरियल लीफ ब्लाइट क्या है और इसका प्रबंधन कैसे करें?" },
+    { icon:"💨", label:"लीफ ब्लास्ट",          q:"धान में लीफ ब्लास्ट के लक्षण और सबसे अच्छे कवकनाशी बताएं।" },
+    { icon:"🌿", label:"शीथ ब्लाइट",           q:"धान में शीथ ब्लाइट रोग को कैसे नियंत्रित करें?" },
+    { icon:"💧", label:"सिंचाई सलाह",          q:"मुझे कैसे पता चलेगा कि मेरी फसल को सिंचाई की जरूरत है?" }
+  ],
+  ta: [
+    { icon:"🟡", label:"நைட்ரஜன் குறைபாடு",      q:"என் நெல் இலைகள் மஞ்சளாகின்றன. நைட்ரஜன் குறைபாட்டிற்கு என்ன செய்வது?" },
+    { icon:"🔴", label:"பாஸ்பரஸ் குறைபாடு",     q:"இலைகளில் ஊதா/சிவப்பு நிறம் வருகிறது — பாஸ்பரஸ் சிகிச்சை என்ன?" },
+    { icon:"🔵", label:"பொட்டாசியம் குறைபாடு",  q:"இலை விளிம்பில் பழுப்பு எரிச்சல் — பொட்டாசியம் குறைபாட்டிற்கு சிகிச்சை?" },
+    { icon:"🟤", label:"பழுப்பு புள்ளி நோய்",    q:"நெல்லில் பழுப்பு புள்ளி நோய் அறிகுறிகள் மற்றும் சிகிச்சை முறை?" },
+    { icon:"🦠", label:"பாக்டீரியல் லீஃப் ப்ளைட்", q:"பாக்டீரியல் லீஃப் ப்ளைட் என்றால் என்ன? அதை எவ்வாறு நிர்வகிப்பது?" },
+    { icon:"💨", label:"லீஃப் ப்ளாஸ்ட்",        q:"நெல்லில் லீஃப் ப்ளாஸ்ட் அறிகுறிகள் மற்றும் சிறந்த பூஞ்சைக்கொல்லிகள் என்ன?" },
+    { icon:"🌿", label:"ஷீத் ப்ளைட்",           q:"நெல்லில் ஷீத் ப்ளைட் நோயை எவ்வாறு கட்டுப்படுத்துவது?" },
+    { icon:"💧", label:"நீர்ப்பாசன ஆலோசனை",    q:"என் பயிருக்கு நீர்ப்பாசனம் தேவை என்று எப்படி அறிவேன்?" }
+  ],
+  te: [
+    { icon:"🟡", label:"నత్రజని లోపం",          q:"నా వరి ఆకులు పసుపు రంగుకు మారుతున్నాయి. నత్రజని లోపానికి పరిష్కారం ఏమిటి?" },
+    { icon:"🔴", label:"భాస్వరం లోపం",          q:"ఆకులపై ఊదా/ఎరుపు రంగు వస్తోంది — భాస్వరం లోపం చికిత్స ఏమిటి?" },
+    { icon:"🔵", label:"పొటాషియం లోపం",         q:"ఆకుల అంచులు గోధుమ రంగులో కాలిపోతున్నాయి — పొటాషియం లోపం పరిష్కారం?" },
+    { icon:"🟤", label:"బ్రౌన్ స్పాట్",          q:"వరిలో బ్రౌన్ స్పాట్ వ్యాధి గుర్తింపు మరియు చికిత్స ఎలా చేయాలి?" },
+    { icon:"🦠", label:"బ్యాక్టీరియల్ లీఫ్ బ్లైట్", q:"బ్యాక్టీరియల్ లీఫ్ బ్లైట్ అంటే ఏమిటి, దాన్ని ఎలా నియంత్రించాలి?" },
+    { icon:"💨", label:"లీఫ్ బ్లాస్ట్",         q:"వరిలో లీఫ్ బ్లాస్ట్ లక్షణాలు మరియు ఉత్తమ శిలీంధ్రనాశకాలు ఏమిటి?" },
+    { icon:"🌿", label:"షీత్ బ్లైట్",           q:"వరిలో షీత్ బ్లైట్ వ్యాధిని ఎలా నియంత్రించాలి?" },
+    { icon:"💧", label:"నీటిపారుదల సలహా",       q:"నా పంటకు నీటిపారుదల అవసరమని ఎలా తెలుసుకోవాలి?" }
+  ],
+  kn: [
+    { icon:"🟡", label:"ಸಾರಜನಕ ಕೊರತೆ",         q:"ನನ್ನ ಭತ್ತದ ಎಲೆಗಳು ಹಳದಿಯಾಗುತ್ತಿವೆ. ಸಾರಜನಕ ಕೊರತೆಗೆ ಪರಿಹಾರ ಏನು?" },
+    { icon:"🔴", label:"ರಂಜಕ ಕೊರತೆ",            q:"ಎಲೆಗಳಲ್ಲಿ ನೇರಳೆ/ಕೆಂಪು ಬಣ್ಣ ಬರುತ್ತಿದೆ — ರಂಜಕ ಕೊರತೆ ಚಿಕಿತ್ಸೆ ಏನು?" },
+    { icon:"🔵", label:"ಪೊಟ್ಯಾಶಿಯಂ ಕೊರತೆ",      q:"ಎಲೆಗಳ ಅಂಚು ಕಂದು ಬಣ್ಣಕ್ಕೆ ತಿರುಗುತ್ತಿದೆ — ಪೊಟ್ಯಾಶಿಯಂ ಕೊರತೆ ಚಿಕಿತ್ಸೆ?" },
+    { icon:"🟤", label:"ಬ್ರೌನ್ ಸ್ಪಾಟ್",           q:"ಭತ್ತದಲ್ಲಿ ಬ್ರೌನ್ ಸ್ಪಾಟ್ ರೋಗ ಗುರುತಿಸುವಿಕೆ ಮತ್ತು ಚಿಕಿತ್ಸೆ ಹೇಗೆ?" },
+    { icon:"🦠", label:"ಬ್ಯಾಕ್ಟೀರಿಯಲ್ ಲೀಫ್ ಬ್ಲೈಟ್", q:"ಬ್ಯಾಕ್ಟೀರಿಯಲ್ ಲೀಫ್ ಬ್ಲೈಟ್ ಎಂದರೇನು ಮತ್ತು ಅದನ್ನು ಹೇಗೆ ನಿರ್ವಹಿಸುವುದು?" },
+    { icon:"💨", label:"ಲೀಫ್ ಬ್ಲಾಸ್ಟ್",          q:"ಭತ್ತದಲ್ಲಿ ಲೀಫ್ ಬ್ಲಾಸ್ಟ್ ಲಕ್ಷಣಗಳು ಮತ್ತು ಅತ್ಯುತ್ತಮ ಶಿಲೀಂಧ್ರನಾಶಕಗಳು ಯಾವುವು?" },
+    { icon:"🌿", label:"ಶೀತ್ ಬ್ಲೈಟ್",            q:"ಭತ್ತದಲ್ಲಿ ಶೀತ್ ಬ್ಲೈಟ್ ರೋಗವನ್ನು ಹೇಗೆ ನಿಯಂತ್ರಿಸುವುದು?" },
+    { icon:"💧", label:"ನೀರಾವರಿ ಸಲಹೆ",          q:"ನನ್ನ ಬೆಳೆಗೆ ನೀರಾವರಿ ಅಗತ್ಯವಿದೆ ಎಂದು ಹೇಗೆ ತಿಳಿಯುವುದು?" }
+  ],
+  ml: [
+    { icon:"🟡", label:"നൈട്രജൻ കുറവ്",         q:"എന്റെ നെൽ ഇലകൾ മഞ്ഞളിക്കുന്നു. നൈട്രജൻ കുറവിന് പരിഹാരം എന്ത്?" },
+    { icon:"🔴", label:"ഫോസ്ഫറസ് കുറവ്",        q:"ഇലകളിൽ പർപ്പിൾ/ചുവപ്പ് നിറം വരുന്നു — ഫോസ്ഫറസ് കുറവ് ചികിത്സ എന്ത്?" },
+    { icon:"🔵", label:"പൊട്ടാസ്യം കുറവ്",       q:"ഇലകളുടെ അറ്റം തവിട്ട് നിറമാകുന്നു — പൊട്ടാസ്യം കുറവ് ചികിത്സ?" },
+    { icon:"🟤", label:"ബ്രൗൺ സ്പോട്ട്",         q:"നെല്ലിൽ ബ്രൗൺ സ്പോട്ട് രോഗം തിരിച്ചറിയൽ, ചികിത്സ എങ്ങനെ?" },
+    { icon:"🦠", label:"ബാക്ടീരിയൽ ലീഫ് ബ്ലൈറ്റ്", q:"ബാക്ടീരിയൽ ലീഫ് ബ്ലൈറ്റ് എന്താണ്? എങ്ങനെ നിയന്ത്രിക്കാം?" },
+    { icon:"💨", label:"ലീഫ് ബ്ലാസ്റ്റ്",        q:"നെല്ലിൽ ലീഫ് ബ്ലാസ്റ്റ് ലക്ഷണങ്ങളും മികച്ച കുമിൾനാശിനികളും?" },
+    { icon:"🌿", label:"ഷീത് ബ്ലൈറ്റ്",          q:"നെല്ലിൽ ഷീത് ബ്ലൈറ്റ് രോഗം നിയന്ത്രിക്കാൻ എന്ത് ചെയ്യണം?" },
+    { icon:"💧", label:"ജലസേചന ഉപദേശം",        q:"എന്റെ വിളയ്ക്ക് ജലസേചനം ആവശ്യമാണോ എന്ന് എങ്ങനെ അറിയാം?" }
+  ],
+  bn: [
+    { icon:"🟡", label:"নাইট্রোজেন ঘাটতি",      q:"আমার ধানের পাতা হলুদ হয়ে যাচ্ছে। নাইট্রোজেন ঘাটতির সমাধান কী?" },
+    { icon:"🔴", label:"ফসফরাস ঘাটতি",          q:"ফসলের পাতায় বেগুনি/লাল রঙ আসছে — ফসফরাস ঘাটতির চিকিৎসা কী?" },
+    { icon:"🔵", label:"পটাশিয়াম ঘাটতি",        q:"পাতার কিনারা বাদামি হয়ে পুড়ে যাচ্ছে — পটাশিয়াম ঘাটতির সমাধান?" },
+    { icon:"🟤", label:"ব্রাউন স্পট রোগ",        q:"ধানে ব্রাউন স্পট রোগ চেনার উপায় ও চিকিৎসা কী?" },
+    { icon:"🦠", label:"ব্যাকটেরিয়াল লিফ ব্লাইট", q:"ব্যাকটেরিয়াল লিফ ব্লাইট কী এবং এটি কীভাবে নিয়ন্ত্রণ করবেন?" },
+    { icon:"💨", label:"লিফ ব্লাস্ট",            q:"ধানে লিফ ব্লাস্টের লক্ষণ এবং সেরা ছত্রাকনাশক কোনগুলো?" },
+    { icon:"🌿", label:"শিথ ব্লাইট",             q:"ধানে শিথ ব্লাইট রোগ কীভাবে নিয়ন্ত্রণ করবেন?" },
+    { icon:"💧", label:"সেচ পরামর্শ",            q:"আমার ফসলে সেচ দেওয়া দরকার কিনা তা কীভাবে বুঝব?" }
+  ]
+};
+
+const WELCOME = {
+  en: {
+    title: "Hello! I'm AgriBot 🌾",
+    sub:   "Your AI-powered smart farming assistant. Ask me anything about crop health, fertilizers, diseases, or irrigation — I'll give you expert advice instantly."
+  },
+  hi: {
+    title: "नमस्ते! मैं AgriBot हूँ 🌾",
+    sub:   "आपका AI-संचालित स्मार्ट कृषि सहायक। फसल स्वास्थ्य, उर्वरक, रोग या सिंचाई के बारे में कुछ भी पूछें — मैं तुरंत विशेषज्ञ सलाह दूंगा।"
+  },
+  ta: {
+    title: "வணக்கம்! நான் AgriBot 🌾",
+    sub:   "உங்கள் AI-இயக்கப்படும் விவசாய உதவியாளர். பயிர் ஆரோக்கியம், உரங்கள், நோய்கள் அல்லது நீர்ப்பாசனம் பற்றி எதையும் கேளுங்கள் — உடனே நிபுணர் ஆலோசனை தருவேன்."
+  },
+  te: {
+    title: "నమస్కారం! నేను AgriBot 🌾",
+    sub:   "మీ AI-ఆధారిత స్మార్ట్ వ్యవసాయ సహాయకుడు. పంట ఆరోగ్యం, ఎరువులు, వ్యాధులు లేదా నీటిపారుదల గురించి ఏదైనా అడగండి — నేను వెంటనే నిపుణ సలహా ఇస్తాను."
+  },
+  kn: {
+    title: "ನಮಸ್ಕಾರ! ನಾನು AgriBot 🌾",
+    sub:   "ನಿಮ್ಮ AI-ಚಾಲಿತ ಸ್ಮಾರ್ಟ್ ಕೃಷಿ ಸಹಾಯಕ. ಬೆಳೆ ಆರೋಗ್ಯ, ಗೊಬ್ಬರ, ರೋಗಗಳು ಅಥವಾ ನೀರಾವರಿ ಬಗ್ಗೆ ಏನನ್ನಾದರೂ ಕೇಳಿ — ನಾನು ತಕ್ಷಣ ತಜ್ಞ ಸಲಹೆ ನೀಡುತ್ತೇನೆ."
+  },
+  ml: {
+    title: "നമസ്കാരം! ഞാൻ AgriBot 🌾",
+    sub:   "നിങ്ങളുടെ AI-ശക്തിയുള്ള സ്മാർട്ട് കൃഷി സഹായകൻ. വിള ആരോഗ്യം, വളങ്ങൾ, രോഗങ്ങൾ അല്ലെങ്കിൽ ജലസേചനം എന്നിവയെക്കുറിച്ച് ഏതും ചോദിക്കൂ — ഉടൻ വിദഗ്ദ്ധ ഉപദേശം നൽകാം."
+  },
+  bn: {
+    title: "নমস্কার! আমি AgriBot 🌾",
+    sub:   "আপনার AI-চালিত স্মার্ট কৃষি সহকারী। ফসলের স্বাস্থ্য, সার, রোগ বা সেচ সম্পর্কে যেকোনো কিছু জিজ্ঞেস করুন — আমি তাৎক্ষণিকভাবে বিশেষজ্ঞ পরামর্শ দেব।"
+  }
+};
+
+// =====================================================================
+// STATE
+// =====================================================================
+let currentLang   = "en";
+let ttsEnabled    = true;
+let isStreaming    = false;
+let chatHistory   = [];
+
+
+
+// =====================================================================
+// LANGUAGE & TTS
+// =====================================================================
+function setLang(lang) {
+  currentLang = lang;
+
+  // Update active button highlight
+  document.querySelectorAll(".lang-option").forEach(b => {
+    b.classList.toggle("active", b.dataset.lang === lang);
+  });
+
+  // Update textarea placeholder
+  const ph = {
+    en: "Ask about crop diseases, NPK deficiency, fertilizers...",
+    hi: "फसल रोग, NPK कमी, उर्वरक के बारे में पूछें...",
+    ta: "பயிர் நோய்கள், NPK குறைபாடு பற்றி கேளுங்கள்...",
+    te: "పంట వ్యాధులు, NPK లోపాల గురించి అడగండి...",
+    kn: "ಬೆಳೆ ರೋಗಗಳು, NPK ಕೊರತೆ ಬಗ್ಗೆ ಕೇಳಿ...",
+    ml: "വിള രോഗങ്ങൾ, NPK കുറവ് എന്നിവ ചോദിക്കൂ...",
+    bn: "ফসলের রোগ, NPK ঘাটতি সম্পর্কে জিজ্ঞেস করুন..."
+  };
+  document.getElementById("userInput").placeholder = ph[lang] || ph.en;
+
+  // Update bottom hint text
+  const hint = {
+    en: "Enter to send · Shift+Enter for newline",
+    hi: "भेजने के लिए Enter · नई लाइन के लिए Shift+Enter",
+    ta: "அனுப்ப Enter · புதிய வரிக்கு Shift+Enter",
+    te: "పంపడానికి Enter · కొత్త వరుసకు Shift+Enter",
+    kn: "ಕಳುಹಿಸಲು Enter · ಹೊಸ ಸಾಲಿಗೆ Shift+Enter",
+    ml: "അയക്കാൻ Enter · പുതിയ വരിക്ക് Shift+Enter",
+    bn: "পাঠাতে Enter · নতুন লাইনের জন্য Shift+Enter"
+  };
+  document.getElementById("charHint").textContent = hint[lang] || hint.en;
+
+  // Update page title
+  const titles = {
+    en: "AgriBot — Smart Farm Assistant",
+    hi: "AgriBot — स्मार्ट कृषि सहायक",
+    ta: "AgriBot — விவசாய உதவியாளர்",
+    te: "AgriBot — స్మార్ట్ వ్యవసాయ సహాయకుడు",
+    kn: "AgriBot — ಕೃಷಿ ಸಹಾಯಕ",
+    ml: "AgriBot — കൃഷി സഹായകൻ",
+    bn: "AgriBot — কৃষি সহকারী"
+  };
+  document.title = titles[lang] || titles.en;
+
+  // Clear chat + history, re-render welcome in new language
+  chatHistory = [];
+  document.getElementById("messagesInner").innerHTML = "";
+  renderWelcome();
+}
+
+
+
+
+
+// =====================================================================
+// VOICE INPUT — Browser Web Speech API (no API key needed)
+// =====================================================================
+let recognition  = null;
+let isListening  = false;
+
+const STT_LANG = {
+  en:"en-IN", hi:"hi-IN", ta:"ta-IN",
+  te:"te-IN", kn:"kn-IN", ml:"ml-IN", bn:"bn-IN"
+};
+
+function toggleMic() {
+  const micBtn = document.getElementById("micBtn");
+
+  if (isListening) {
+    recognition && recognition.stop();
+    return;
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    addBotMsg(`<p style="color:var(--warn)">⚠️ Voice input is only supported in Chrome or Edge. Please type your question.</p>`);
+    return;
+  }
+
+  recognition = new SR();
+  recognition.lang             = STT_LANG[currentLang] || "en-IN";
+  recognition.interimResults   = true;
+  recognition.continuous       = false;
+  recognition.maxAlternatives  = 1;
+
+  recognition.onstart = () => {
+    isListening = true;
+    micBtn.classList.add("listening");
+    micBtn.textContent = "⏹";
+  };
+
+  recognition.onresult = (e) => {
+    // Show interim results live in the input box
+    const transcript = Array.from(e.results)
+      .map(r => r[0].transcript).join("");
+    document.getElementById("userInput").value = transcript;
+    handleInput(document.getElementById("userInput"));
+  };
+
+  recognition.onerror = (e) => {
+    console.warn("Speech recognition error:", e.error);
+    isListening = false;
+    micBtn.classList.remove("listening");
+    micBtn.textContent = "🎤";
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    micBtn.classList.remove("listening");
+    micBtn.textContent = "🎤";
+    const val = document.getElementById("userInput").value.trim();
+    if (val) sendMessage();
+  };
+
+  recognition.start();
+}
+
+function setPlaceholder() {
+  const ph = {
+    en:"Ask about crop diseases, NPK deficiency, fertilizers...",
+    hi:"फसल रोग, NPK कमी, उर्वरक के बारे में पूछें...",
+    ta:"பயிர் நோய்கள், NPK குறைபாடு பற்றி கேளுங்கள்...",
+    te:"పంట వ్యాధులు, NPK లోపాల గురించి అడగండి...",
+    kn:"ಬೆಳೆ ರೋಗಗಳು, NPK ಕೊರತೆ ಬಗ್ಗೆ ಕೇಳಿ...",
+    ml:"വിള രോഗങ്ങൾ, NPK കുറവ് എന്നിവ ചോദിക്കൂ...",
+    bn:"ফসলের রোগ, NPK ঘাটতি সম্পর্কে জিজ্ঞেস করুন..."
+  };
+  document.getElementById("userInput").placeholder = ph[currentLang] || ph.en;
+}
+
+// =====================================================================
+// INPUT HANDLING
+// =====================================================================
+function handleKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function handleInput(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 130) + "px";
+  const len = el.value.length;
+  const hint = document.getElementById("charHint");
+  hint.textContent = len > 0 ? `${len} chars · Shift+Enter for newline` : "Enter to send · Shift+Enter for newline";
+  hint.classList.toggle("warn", len > 800);
+}
+
+// =====================================================================
+// WELCOME MESSAGE
+// =====================================================================
+function renderWelcome() {
+  const w = WELCOME[currentLang];
+  const chips = QUICK[currentLang].map(c =>
+    `<button class="chip" onclick="sendQuick(${JSON.stringify(c.q)})">${c.icon} ${c.label}</button>`
+  ).join("");
+
+  // Language label for the header tag
+  const langLabel = {
+    en: "English", hi: "हिन्दी", ta: "தமிழ்",
+    te: "తెలుగు", kn: "ಕನ್ನಡ", ml: "മലയാളം", bn: "বাংলা"
+  }[currentLang];
+
+  addBotMsg(
+    `<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+       <span style="font-size:1.6rem">🌱</span>
+       <span style="font-size:0.7rem;background:rgba(61,220,110,0.1);border:1px solid rgba(61,220,110,0.2);color:var(--text-muted);padding:3px 9px;border-radius:20px;font-family:'Space Mono',monospace">${langLabel}</span>
+     </div>
+     <h3 style="margin-bottom:6px">${w.title}</h3>
+     <p style="color:var(--text-dim);font-size:0.85rem;line-height:1.6;margin-bottom:14px">${w.sub}</p>
+     <div class="chips-row">${chips}</div>`,
+    false
+  );
+}
+
+// =====================================================================
+// SEND MESSAGE
+// =====================================================================
+async function sendMessage() {
+  const inp = document.getElementById("userInput");
+  const text = inp.value.trim();
+  if (!text || isStreaming) return;
+
+  // Check API key
+  if (!GROQ_API_KEY || GROQ_API_KEY === "YOUR_GROQ_API_KEY_HERE") {
+    addBotMsg(
+      `<p style="color:var(--danger)">⚠️ <strong>Groq API key not set!</strong><br>
+      Get your <strong>free</strong> key at <code>console.groq.com</code> (30 seconds), then paste it into the <code>GROQ_API_KEY</code> variable at the top of chatbot.html.</p>`,
+      false
+    );
+    return;
+  }
+
+  // Stop any ongoing TTS when user sends a new message
+  stopTTS();
+
+  // Render user message
+  addUserMsg(text);
+  inp.value = ""; inp.style.height = "auto";
+
+  // Add to history
+  chatHistory.push({ role: "user", content: text });
+  if (chatHistory.length > MAX_HISTORY * 2) chatHistory.splice(0, 2);
+
+  // Show typing
+  const typingEl = addTyping();
+  isStreaming = true;
+  document.getElementById("sendBtn").disabled = true;
+
+  try {
+    const messages = [
+      { role: "system", content: SYSTEM_PROMPTS[currentLang] || SYSTEM_PROMPTS.en },
+      ...chatHistory.slice(-(MAX_HISTORY * 2))
+    ];
+
+    const res = await fetch(GROQ_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${GROQ_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        messages,
+        max_tokens: 600,
+        temperature: 0.45,
+        stream: true
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err?.error?.message || `HTTP ${res.status}`);
+    }
+
+    // Remove typing, create streaming bubble
+    typingEl.remove();
+    const { el: botEl, bubbleEl } = createStreamBubble();
+    let fullText = "";
+
+    const reader  = res.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const chunk = decoder.decode(value, { stream: true });
+      const lines = chunk.split("\n").filter(l => l.startsWith("data: "));
+
+      for (const line of lines) {
+        const data = line.slice(6).trim();
+        if (data === "[DONE]") break;
+        try {
+          const json  = JSON.parse(data);
+          const delta = json.choices?.[0]?.delta?.content || "";
+          if (delta) {
+            fullText += delta;
+            bubbleEl.innerHTML = mdToHtml(fullText) + '<span class="stream-cursor"></span>';
+            scrollToBottom();
+          }
+        } catch {}
+      }
+    }
+
+    // Finalise
+    bubbleEl.innerHTML = mdToHtml(fullText);
+    chatHistory.push({ role: "assistant", content: fullText });
+
+    // Speak full response
+    speak(fullText);
+
+  } catch (err) {
+    typingEl?.remove();
+    addBotMsg(
+      `<p style="color:var(--danger)">⚠️ <strong>Error:</strong> ${err.message}</p>
+       <p style="font-size:0.8rem;color:var(--text-muted);margin-top:4px">Check your API key or internet connection.</p>`,
+      false
+    );
+    chatHistory.pop(); // remove failed user message from history
+  } finally {
+    isStreaming = false;
+    document.getElementById("sendBtn").disabled = false;
+  }
+}
+
+function sendQuick(question) {
+  document.getElementById("userInput").value = question;
+  sendMessage();
+}
+
+// =====================================================================
+// DOM HELPERS
+// =====================================================================
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function addUserMsg(text) {
+  const inner = document.getElementById("messagesInner");
+  const d = document.createElement("div");
+  d.className = "msg user";
+  d.innerHTML = `<div class="msg-av">👤</div><div class="bubble"><p>${escHtml(text).replace(/\n/g,"<br>")}</p></div>`;
+  inner.appendChild(d); scrollToBottom(); return d;
+}
+
+function addBotMsg(html, scroll = true) {
+  const inner = document.getElementById("messagesInner");
+  const d = document.createElement("div");
+  d.className = "msg bot";
+  d.innerHTML = `<div class="msg-av">🤖</div><div class="bubble">${html}</div>`;
+  inner.appendChild(d);
+  if (scroll) scrollToBottom();
+  return d;
+}
+
+function addTyping() {
+  const inner = document.getElementById("messagesInner");
+  const d = document.createElement("div");
+  d.className = "typing-wrap";
+  d.innerHTML = `<div class="msg-av" style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#152d1e,#1e4a2a);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.95rem;margin-top:2px">🤖</div><div class="typing-dots"><span></span><span></span><span></span></div>`;
+  inner.appendChild(d); scrollToBottom(); return d;
+}
+
+function createStreamBubble() {
+  const inner = document.getElementById("messagesInner");
+  const d = document.createElement("div");
+  d.className = "msg bot";
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  d.innerHTML = `<div class="msg-av">🤖</div>`;
+  d.appendChild(bubble);
+  inner.appendChild(d); scrollToBottom();
+  return { el: d, bubbleEl: bubble };
+}
+
+function scrollToBottom() {
+  const w = document.getElementById("messagesWrap");
+  requestAnimationFrame(() => { w.scrollTop = w.scrollHeight; });
+}
+
+// =====================================================================
+// MARKDOWN → HTML  (reliable, no mid-text cutoff)
+// =====================================================================
+function mdToHtml(raw) {
+  // Work line by line to avoid regex fighting across blocks
+  const lines  = raw.split("\n");
+  const out    = [];
+  let inUL     = false;
+  let inOL     = false;
+  let inPre    = false;
+  let preBuf   = [];
+
+  const esc = s => s
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;");
+
+  const inlineFormat = s => s
+  
+    .replace(/\*\*\*(.+?)\*\*\*/g,"<strong><em>$1</em></strong>")
+    .replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>")
+    .replace(/\*([^*]+?)\*/g,"<em>$1</em>")
+    .replace(/`([^`]+?)`/g,"<code>$1</code>");
+
+  const closeList = () => {
+    if (inUL) { out.push("</ul>"); inUL = false; }
+    if (inOL) { out.push("</ol>"); inOL = false; }
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw_line = lines[i];
+    const line     = raw_line.trimEnd();
+
+    // ---- fenced code block ----
+    if (line.startsWith("```")) {
+      if (!inPre) {
+        closeList();
+        inPre = true;
+        preBuf = [];
+      } else {
+        inPre = false;
+        out.push(`<pre>${esc(preBuf.join("\n"))}</pre>`);
+        preBuf = [];
+      }
+      continue;
+    }
+    if (inPre) { preBuf.push(raw_line); continue; }
+
+    // ---- headings ----
+    if (/^### /.test(line)) { closeList(); out.push(`<h4>${inlineFormat(esc(line.slice(4)))}</h4>`); continue; }
+    if (/^## /.test(line))  { closeList(); out.push(`<h3>${inlineFormat(esc(line.slice(3)))}</h3>`); continue; }
+    if (/^# /.test(line))   { closeList(); out.push(`<h3>${inlineFormat(esc(line.slice(2)))}</h3>`); continue; }
+
+    // ---- hr ----
+    if (/^---+$/.test(line.trim())) { closeList(); out.push("<hr>"); continue; }
+
+    // ---- unordered list item ----
+    if (/^[-*] /.test(line)) {
+      if (inOL) { out.push("</ol>"); inOL = false; }
+      if (!inUL) { out.push("<ul>"); inUL = true; }
+      out.push(`<li>${inlineFormat(esc(line.replace(/^[-*] /,"")))}</li>`);
+      continue;
+    }
+
+    // ---- ordered list item ----
+    if (/^\d+\. /.test(line)) {
+      if (inUL) { out.push("</ul>"); inUL = false; }
+      if (!inOL) { out.push("<ol>"); inOL = true; }
+      out.push(`<li>${inlineFormat(esc(line.replace(/^\d+\. /,"")))}</li>`);
+      continue;
+    }
+
+    // ---- blank line — close lists, paragraph break ----
+    if (line.trim() === "") {
+      closeList();
+      out.push(""); // acts as paragraph separator
+      continue;
+    }
+
+    // ---- normal paragraph line ----
+    closeList();
+    out.push(inlineFormat(esc(line)));
+  }
+
+  closeList();
+
+  // Group consecutive non-empty, non-block lines into <p>
+  const blockEl = /^<(h[1-6]|ul|ol|pre|hr|li)/;
+  const result  = [];
+  let   pBuf    = [];
+
+  const flushP = () => {
+    if (pBuf.length) {
+      result.push(`<p>${pBuf.join("<br>")}</p>`);
+      pBuf = [];
+    }
+  };
+
+  for (const line of out) {
+    if (blockEl.test(line) || line === "</ul>" || line === "</ol>") {
+      flushP();
+      result.push(line);
+    } else if (line === "") {
+      flushP();
+    } else {
+      pBuf.push(line);
+    }
+  }
+  flushP();
+
+  return result.join("\n");
+}
+
+// =====================================================================
+// VOICE OUTPUT — Browser speechSynthesis (no API key, works everywhere)
+// Fixes: voices loaded async, Chrome 15s cutoff, tab-blur pause
+// =====================================================================
+let ttsQueue    = [];
+let ttsSpeaking = false;
+let voicesReady = false;
+
+// Load voices — Chrome loads them async after page load
+function loadVoices() {
+  const v = window.speechSynthesis.getVoices();
+  if (v.length > 0) { voicesReady = true; return v; }
+  return [];
+}
+window.speechSynthesis.onvoiceschanged = () => { loadVoices(); };
+
+function getBestVoice(lang) {
+  const voices   = window.speechSynthesis.getVoices();
+  const langCode = { en:"en", hi:"hi", ta:"ta", te:"te", kn:"kn", ml:"ml", bn:"bn" }[lang] || "en";
+  // Try exact match first, then language prefix
+  return voices.find(v => v.lang.toLowerCase().startsWith(langCode + "-"))
+      || voices.find(v => v.lang.toLowerCase().startsWith(langCode))
+      || voices.find(v => v.lang.startsWith("en"))
+      || voices[0]
+      || null;
+}
+
+function cleanTextForTTS(raw) {
+  return raw
+    .replace(/```[\s\S]*?```/g, " ")   // strip code blocks
+    .replace(/`[^`]*`/g, " ")          // strip inline code
+    .replace(/[#*_~>|]/g, " ")         // strip markdown symbols
+    .replace(/\bhttps?:\/\/\S+/g, " ") // strip URLs
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+// Split text into safe sentence chunks — browser won't cut off short sentences
+function splitSentences(text) {
+  // Split on sentence-ending punctuation
+  const chunks = text.match(/[^.!?\n]+[.!?\n]*/g) || [text];
+  // Merge very short chunks (< 20 chars) with next
+  const merged = [];
+  let buf = "";
+  for (const c of chunks) {
+    buf += c;
+    if (buf.trim().length >= 60 || c.trim().endsWith("।") ) {
+      merged.push(buf.trim());
+      buf = "";
+    }
+  }
+  if (buf.trim()) merged.push(buf.trim());
+  return merged.filter(s => s.length > 2);
+}
+
+function speak(rawText) {
+  if (!ttsEnabled) return;
+  stopTTS();
+  const clean = cleanTextForTTS(rawText);
+  if (!clean) return;
+  ttsQueue = splitSentences(clean);
+  playNextChunk();
+}
+
+function playNextChunk() {
+  if (!ttsEnabled || ttsQueue.length === 0) {
+    ttsSpeaking = false;
+    return;
+  }
+  ttsSpeaking = true;
+
+  const text = ttsQueue.shift();
+  const utt  = new SpeechSynthesisUtterance(text);
+
+  // Language BCP-47 code
+  const langMap = { en:"en-IN", hi:"hi-IN", ta:"ta-IN", te:"te-IN", kn:"kn-IN", ml:"ml-IN", bn:"bn-IN" };
+  utt.lang  = langMap[currentLang] || "en-IN";
+  utt.rate  = 0.90;
+  utt.pitch = 1.0;
+  utt.volume = 1.0;
+
+  // Assign best available voice
+  const voice = getBestVoice(currentLang);
+  if (voice) utt.voice = voice;
+
+  utt.onend   = () => { playNextChunk(); };
+  utt.onerror = (e) => {
+    console.warn("TTS chunk error:", e.error);
+    playNextChunk(); // skip bad chunk, keep going
+  };
+
+  // Cancel any stalled utterance before starting
+  window.speechSynthesis.cancel();
+  // Small delay so cancel() clears before speak() — critical fix for Chrome
+  setTimeout(() => {
+    if (ttsEnabled) window.speechSynthesis.speak(utt);
+  }, 50);
+}
+
+// Chrome pauses speechSynthesis after ~15s or when tab loses focus — keep alive
+setInterval(() => {
+  if (ttsSpeaking && window.speechSynthesis.paused) {
+    window.speechSynthesis.resume();
+  }
+}, 3000);
+
+function stopTTS() {
+  ttsQueue    = [];
+  ttsSpeaking = false;
+  window.speechSynthesis.cancel();
+}
+
+function toggleTTS() {
+  ttsEnabled = !ttsEnabled;
+  document.getElementById("ttsEnabled").checked = ttsEnabled;
+  document.getElementById("ttsPill").classList.toggle("on", ttsEnabled);
+  if (!ttsEnabled) stopTTS();
+}
+
+// =====================================================================
+// INIT
+// =====================================================================
+window.addEventListener("DOMContentLoaded", () => {
+  loadVoices();
+  renderWelcome();
+});
+</script>
+</body>
+</html>
