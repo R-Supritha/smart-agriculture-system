@@ -448,7 +448,6 @@
 // =====================================================================
 // ⚙️ CONFIGURATION — paste your keys here
 // =====================================================================
-const OPENWEATHER_API_KEY = ""; // <-- replace this
 const API_BASE = "http://127.0.0.1:8000";
 const WEATHER_REFRESH_MS = 15 * 60 * 1000;
 
@@ -583,19 +582,14 @@ async function fetchWeather(isAuto = false) {
   const location = (locationInput.value.trim() || "Chennai,IN");
   if (!isAuto) statusEl.textContent = "Fetching forecast from OpenWeatherMap...";
 
-  if (!OPENWEATHER_API_KEY || OPENWEATHER_API_KEY === "YOUR_OPENWEATHERMAP_API_KEY") {
-    statusEl.textContent = "⚠️ Please set your OpenWeatherMap API key in the script (OPENWEATHER_API_KEY variable). Get a free key at openweathermap.org/api";
-    return;
-  }
-
   try {
-    // Current weather
-    const currentRes = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(location)}&units=metric&appid=${OPENWEATHER_API_KEY}`);
+    // Current weather — via server proxy
+    const currentRes = await fetch(`/api/weather/current?q=${encodeURIComponent(location)}`);
     if (!currentRes.ok) throw new Error("Location not found — check spelling or add country code (e.g. Chennai,IN)");
     const current = await currentRes.json();
 
-    // 5-day forecast (every 3 hours)
-    const forecastRes = await fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(location)}&units=metric&appid=${OPENWEATHER_API_KEY}`);
+    // 5-day forecast (every 3 hours) — via server proxy
+    const forecastRes = await fetch(`/api/weather/forecast?q=${encodeURIComponent(location)}`);
     const forecastData = await forecastRes.json();
 
     // Render current
@@ -668,13 +662,9 @@ function autoLocateWeather() {
   document.getElementById("weatherStatus").textContent = "Detecting your location...";
   navigator.geolocation.getCurrentPosition(async pos => {
     const { latitude: lat, longitude: lon } = pos.coords;
-    if (!OPENWEATHER_API_KEY || OPENWEATHER_API_KEY === "YOUR_OPENWEATHERMAP_API_KEY") {
-      document.getElementById("weatherStatus").textContent = "⚠️ Set OPENWEATHER_API_KEY first.";
-      return;
-    }
     try {
-      // Reverse geocode via OpenWeatherMap
-      const res = await fetch(`https://api.openweathermap.org/geo/1.0/reverse?lat=${lat}&lon=${lon}&limit=1&appid=${OPENWEATHER_API_KEY}`);
+      // Reverse geocode — via server proxy
+      const res = await fetch(`/api/weather/reverse?lat=${lat}&lon=${lon}`);
       const data = await res.json();
       if (data.length > 0) {
         const q = `${data[0].name},${data[0].country}`;
